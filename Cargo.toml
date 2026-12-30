@@ -1,0 +1,19 @@
+[package]
+name = "rulemutant"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "Mutation testing for database access rules: Firestore, Firebase Storage and Postgres row-level security"
+license = "Apache-2.0"
+repository = "https://github.com/k4i-n/rulemutant"
+keywords = ["mutation-testing", "firestore", "row-level-security", "postgres", "security"]
+categories = ["command-line-utilities", "development-tools::testing"]
+exclude = [".github"]
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+must_use_candidate = "allow"
+module_name_repetitions = "allow"
