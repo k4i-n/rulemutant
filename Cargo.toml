@@ -19,5 +19,9 @@ must_use_candidate = "allow"
 module_name_repetitions = "allow"
 
 [dependencies]
+rustix = { version = "1.1.7", features = ["process"] }
 serde = { version = "1.0.230", features = ["derive"] }
 thiserror = "2.0.27"
+
+[dev-dependencies]
+tempfile = "3.27.0"
