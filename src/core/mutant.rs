@@ -107,7 +107,7 @@ pub struct Mutation {
     pub operator: Operator,
     pub effect: Effect,
     pub edit: Edit,
-    /// The expression the change is about. Coverage of it tells whether a test got there.
+    /// The expression the change is about.
     pub subject: Span,
     /// The reason given for not trying this change.
     pub ignored: Option<String>,
@@ -125,22 +125,32 @@ pub struct Mutant {
 pub enum Outcome {
     Caught,
     Missed,
-    NotReached,
+    /// Missed, and so is every other change to the same condition.
+    NotTested,
     TimedOut,
     Invalid,
     Ignored,
 }
 
 impl Outcome {
+    pub const ALL: [Outcome; 6] = [
+        Outcome::Caught,
+        Outcome::Missed,
+        Outcome::NotTested,
+        Outcome::TimedOut,
+        Outcome::Invalid,
+        Outcome::Ignored,
+    ];
+
     pub fn is_gap(self) -> bool {
-        matches!(self, Outcome::Missed | Outcome::NotReached)
+        matches!(self, Outcome::Missed | Outcome::NotTested | Outcome::TimedOut)
     }
 
     pub fn label(self) -> &'static str {
         match self {
             Outcome::Caught => "caught",
             Outcome::Missed => "missed",
-            Outcome::NotReached => "not reached",
+            Outcome::NotTested => "not tested",
             Outcome::TimedOut => "timed out",
             Outcome::Invalid => "invalid",
             Outcome::Ignored => "ignored",

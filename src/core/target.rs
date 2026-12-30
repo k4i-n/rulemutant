@@ -1,10 +1,11 @@
+use serde::{Deserialize, Serialize};
+
 use super::Result;
-use super::mutant::{Mutant, Span};
+use super::mutant::Mutant;
 
 /// A rule text the target holds: a rules file, or one clause of a policy.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Rule {
-    /// Stable across runs, so a later run can restore it.
     pub id: String,
     /// What the report calls it.
     pub name: String,
@@ -24,26 +25,29 @@ pub enum Validity {
     },
 }
 
-/// Where rules live. The loop only reads, checks and writes whole rule texts.
+/// One change to one rule, with what it takes to undo it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Change {
+    pub rule: String,
+    pub original: String,
+    pub mutated: String,
+}
+
+/// Where rules live. A target keeps a record of the change it holds, in a place that any later run on
+/// the same rules finds, whatever folder it starts in. Only one run at a time holds a target.
 pub trait Target {
     fn rules(&self) -> Result<Vec<Rule>>;
     fn mutants(&self, rules: &[Rule]) -> Result<Vec<Mutant>>;
     fn check(&self, id: &str, text: &str) -> Result<Validity>;
     /// The current text, or `None` when the rule no longer exists.
     fn read(&self, id: &str) -> Result<Option<String>>;
-    /// The text must be in force when this returns.
-    fn write(&self, id: &str, text: &str) -> Result<()>;
-}
-
-/// An expression in a rule, and whether the tests ever evaluated it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Covered {
-    pub span: Span,
-    pub evaluated: bool,
-}
-
-/// Tells which parts of a rule the last test run evaluated.
-pub trait Coverage {
-    /// `None` when there is nothing to go on.
-    fn expressions(&self) -> Result<Option<Vec<Covered>>>;
+    /// Records the change, then writes `text`, which reads back as `change.mutated`. In force when this returns.
+    /// Fails with [`Error::Changed`](super::Error::Changed), and changes nothing, when the rule is not the original.
+    fn apply(&self, change: &Change, text: &str) -> Result<()>;
+    /// Undoes the change and drops its record, also when the record is already lost. Safe to call twice.
+    /// Fails with [`Error::Changed`](super::Error::Changed) when others replaced the rule and there is nothing to undo.
+    /// Returns how the rule reads now: it can differ in form from the original, but not in meaning.
+    fn restore(&self, change: &Change) -> Result<String>;
+    /// Undoes what a killed run left. Returns the rules it put back.
+    fn recover(&self) -> Result<Vec<String>>;
 }
